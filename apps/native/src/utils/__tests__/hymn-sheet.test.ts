@@ -147,6 +147,19 @@ describe("buildHymnPdfFileName", () => {
     );
   });
 
+  it.each([
+    0,
+    -1,
+    1.5,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.MAX_SAFE_INTEGER + 1,
+  ])("falls back for invalid hymn number %p", (number) => {
+    expect(buildHymnPdfFileName({ number, title: "Amazing Grace" })).toBe(
+      "Hymn-hymn-Amazing-Grace.pdf",
+    );
+  });
+
   it("never emits path separators or traversal segments (property)", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 9999 }), fc.string(), (number, title) => {

@@ -35,7 +35,9 @@ jest.mock("expo-file-system", () => {
         .map((part) => (typeof part === "string" ? part : part.uri))
         .join("/");
     }
-    delete() {}
+    delete() {
+      mockDeletedUris.push(this.uri);
+    }
     copy() {}
   }
   return {
@@ -48,6 +50,7 @@ const mockedPrintAsync = Print.printAsync as jest.Mock;
 const mockedPrintToFileAsync = Print.printToFileAsync as jest.Mock;
 const mockedIsAvailableAsync = Sharing.isAvailableAsync as jest.Mock;
 const mockedShareAsync = Sharing.shareAsync as jest.Mock;
+const mockDeletedUris: string[] = [];
 
 function makeHymn(overrides: Partial<Hymn> = {}): Hymn {
   return {
@@ -68,6 +71,7 @@ let warnSpy: jest.SpyInstance;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockDeletedUris.length = 0;
   warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
   mockedPrintToFileAsync.mockResolvedValue({
     uri: "file:///cache/print/random-uuid.pdf",
@@ -92,6 +96,7 @@ describe("createHymnPdfFile", () => {
     const arg = mockedPrintToFileAsync.mock.calls[0]?.[0] as { html: string };
     expect(arg.html).toContain("Hymn 47");
     expect(arg.html).toContain("Amazing Grace");
+    expect(mockDeletedUris).toEqual(["file:///cache/print/random-uuid.pdf"]);
   });
 
   it("falls back to expo-print's URI when copying fails", async () => {
@@ -102,6 +107,9 @@ describe("createHymnPdfFile", () => {
     const uri = await createHymnPdfFile(makeHymn());
 
     expect(uri).toBe("file:///cache/print/random-uuid.pdf");
+    expect(mockDeletedUris).not.toContain(
+      "file:///cache/print/random-uuid.pdf",
+    );
     expect(warnSpy).toHaveBeenCalled();
   });
 });

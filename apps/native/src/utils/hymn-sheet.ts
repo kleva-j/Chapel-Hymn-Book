@@ -39,7 +39,10 @@ export function buildHymnPdfFileName(
     .replace(/^-+|-+$/g, "")
     .slice(0, 48)
     .replace(/-+$/g, "");
-  const number = Number.isFinite(hymn.number) ? hymn.number : "hymn";
+  const number =
+    Number.isSafeInteger(hymn.number) && hymn.number > 0
+      ? hymn.number
+      : "hymn";
   return `Hymn-${number}${slug ? `-${slug}` : ""}.pdf`;
 }
 

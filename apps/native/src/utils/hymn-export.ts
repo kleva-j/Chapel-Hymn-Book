@@ -4,8 +4,10 @@
  * Uses `expo-print` to render the pure HTML builder's output and
  * `expo-sharing` to hand the cached PDF to the system share sheet (which is
  * how iOS offers "Save to Files" and Android offers share/save targets).
- * Never throws: failures are returned as a tagged result so the screen can
- * show an accessible message instead of crashing.
+ * User-facing helpers (`printHymnSheet`, `shareHymnPdf`) never throw:
+ * failures are returned as a tagged result so the screen can show an
+ * accessible message instead of crashing. `createHymnPdfFile` rejects if
+ * `printToFileAsync` fails.
  */
 
 import * as Print from "expo-print";
@@ -44,12 +46,21 @@ export async function createHymnPdfFile(hymn: Hymn): Promise<string> {
   const { uri } = await Print.printToFileAsync({
     html: buildHymnSheetHtml(hymn),
   });
+  const source = new File(uri);
   try {
     const destination = new File(Paths.cache, buildHymnPdfFileName(hymn));
     if (destination.exists) destination.delete();
-    new File(uri).copy(destination);
+    source.copy(destination);
+    try {
+      source.delete();
+    } catch (cleanupError) {
+      // The export already succeeded; don't let a cleanup failure force fallback.
+      // eslint-disable-next-line no-console
+      console.warn("Could not delete temporary hymn PDF", cleanupError);
+    }
     return destination.uri;
   } catch (e) {
+    // Keep expo-print's temporary file when fallback returns its URI.
     // eslint-disable-next-line no-console
     console.warn("Could not name exported hymn PDF", e);
     return uri;
