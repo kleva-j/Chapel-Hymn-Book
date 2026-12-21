@@ -6,7 +6,7 @@
 
 **Platform:** iOS + Android (Expo managed workflow / Continuous Native Generation). Web is not currently built (see Decision 2).
 
-**Current state:** Phases 1–4 implemented, with a few original-brief items deferred (see 4.1 and 4.8). The data layer, browsing/search, favorites/history, settings, sharing, accessibility, animations, error boundaries, and tests are implemented in `apps/native`. CI and EAS release configuration are in place. Phase 5 backlog is tracked in GitHub issues (see Roadmap).
+**Current state:** Phases 1–4 and print/PDF export (#27) implemented, with a few original-brief items deferred (see 4.1 and 4.8). The data layer, browsing/search, favorites/history, settings, sharing, print/PDF export, accessibility, animations, error boundaries, and tests are implemented in `apps/native`. CI and EAS release configuration are in place. The remaining Phase 5 backlog is tracked in GitHub issues (see Roadmap).
 
 ---
 
@@ -128,7 +128,7 @@ SQLite tables live in `src/data/database/schema.ts` with migrations in `apps/nat
 
 - Export hymn as formatted PDF via `expo-print`
 - Useful for printing service sheets
-- **Status:** In progress — tracked in #27 (landing in the stacked print/PDF export PR).
+- **Status:** Complete — detail header offers Print (system dialog) and Share / Save PDF; self-contained escaped HTML sheet with chorus and numbered verses, cached as `Hymn-<number>-<title>.pdf` for the system share sheet. Tracked in #27.
 
 ---
 
@@ -213,7 +213,7 @@ _Goal: production-ready_
 
 Tracked as GitHub issues:
 
-- Print/PDF export — in progress (#27)
+- Print/PDF export — ✅ Complete (#27)
 - Sermon notes attached to hymns — #28
 - Playlist / service order builder — #26
 - Multiple hymnal collections — #25

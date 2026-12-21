@@ -9,6 +9,7 @@ See [`prd.md`](./prd.md) for the product requirements, roadmap status, and resol
 - **Hymn library** — 642 hymns bundled in the app, sorted by hymn number, with a searchable in-list filter.
 - **Search** — number, title, and lyric search backed by SQLite FTS5 with BM25 ranking and a LIKE fallback for non-Latin scripts.
 - **Hymn detail** — title, language, chorus, numbered verses, typography controls, favorite toggle, and native share sheet with deep link (`chapel-hymnbook://hymn/<number>`).
+- **Print & PDF export** — printable hymn sheet via `expo-print` (system print dialog) plus share/save PDF via `expo-sharing` with a clean `Hymn-<number>-<title>.pdf` filename.
 - **Home dashboard** — deterministic Hymn of the Day (UTC-based), Continue Reading card, and quick actions.
 - **Favorites & history** — persisted locally in SQLite and updated reactively through Drizzle live queries.
 - **Settings** — font size, font family, and line spacing persisted with `expo-secure-store`.
@@ -112,7 +113,7 @@ pnpm --filter native test --ci
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `develop`: installs with `pnpm install --frozen-lockfile`, typechecks, and runs the full Jest suite on Node 22.
 
-The data layer is covered by property-based tests for search sanitizers, deterministic hymn-of-day selection, share text formatting, plus row-mapping and search-routing tests with a mocked Drizzle handle.
+The data layer is covered by property-based tests for search sanitizers, deterministic hymn-of-day selection, share text formatting, printable hymn-sheet HTML escaping/filename safety, plus row-mapping and search-routing tests with a mocked Drizzle handle. Native print/PDF export wiring is tested with mocked Expo modules.
 
 ## Hymn Data
 

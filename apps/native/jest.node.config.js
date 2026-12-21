@@ -18,6 +18,7 @@ module.exports = {
   },
   testMatch: [
     "**/src/utils/__tests__/hymn-of-day.test.ts",
+    "**/src/utils/__tests__/hymn-sheet.test.ts",
     "**/src/utils/__tests__/share-hymn.test.ts",
     "**/src/data/repositories/__tests__/search-helpers.test.ts",
   ],
