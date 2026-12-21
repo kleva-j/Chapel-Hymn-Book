@@ -4,37 +4,38 @@
 
 **App:** `chapel-hymnbook` — offline-first React Native mobile app for accessing, searching, and engaging with a chapel/church hymn collection.
 
-**Platform:** iOS + Android (Expo managed workflow). Web via Metro bundler (secondary).
+**Platform:** iOS + Android (Expo managed workflow / Continuous Native Generation). Web is not currently built (see Decision 2).
 
-**Current state:** Scaffolded shell only. Navigation skeleton (Drawer + Tabs), theme system, data models, DB schema, Effect.TS interfaces — all defined. Zero functional screens built. No data seeded. No repository implementations.
+**Current state:** Phases 1–4 complete. The data layer, browsing/search, favorites/history, settings, sharing, accessibility, animations, error boundaries, and tests are implemented in `apps/native`. CI and EAS release configuration are in place. Phase 5 backlog is tracked in GitHub issues (see Roadmap).
 
 ---
 
 ### 2. Tech Stack (locked)
 
-| Layer       | Choice                                   |
-| ----------- | ---------------------------------------- |
-| Framework   | React Native 0.81 + Expo 54              |
-| Navigation  | expo-router (Drawer → Tabs)              |
-| UI          | HeroUI Native + Uniwind (TailwindCSS v4) |
-| State/cache | TanStack Query v5                        |
-| Effects/FP  | Effect.TS 3.x                            |
-| Local DB    | expo-sqlite v16                          |
-| Animations  | React Native Reanimated 4 + Worklets     |
-| Haptics     | expo-haptics                             |
-| Validation  | Zod                                      |
-| Monorepo    | Turborepo + pnpm                         |
+| Layer        | Choice                                   |
+| ------------ | ---------------------------------------- |
+| Framework    | React Native 0.81 + Expo 54              |
+| Navigation   | expo-router (Drawer → Tabs)              |
+| UI           | HeroUI Native + Uniwind (TailwindCSS v4) |
+| State/cache  | Drizzle `useLiveQuery` subscriptions + repository Promises (no TanStack Query) |
+| Effects/FP   | Effect.TS 3.x                            |
+| Local DB     | expo-sqlite v16                          |
+| Animations   | React Native Reanimated 4 + Worklets     |
+| Haptics      | expo-haptics                             |
+| Testing      | Jest (`jest-expo`) + `fast-check`        |
+| Validation   | Zod                                      |
+| Monorepo     | Turborepo + pnpm                         |
 
 ---
 
 ### 3. Core Data Model (already defined)
 
 ```ts
-Hymn { id, title, number, content, verses[], chorus?, createdAt, updatedAt }
-SearchCriteria { query, searchType: "title"|"number"|"content" }
+Hymn { id, title, number, language, content, verses[], chorus?, createdAt, updatedAt }
+SearchCriteria { query, searchType: "title"|"number"|"content"|"language" }
 ```
 
-SQLite table `hymns` exists in config with indexes on `title`, `number`, `content`.
+SQLite tables live in `src/data/database/schema.ts` with migrations in `apps/native/drizzle/` (initial schema, `hymns_fts` FTS5 virtual table, and favorites/history tables).
 
 ---
 
@@ -50,7 +51,7 @@ SQLite table `hymns` exists in config with indexes on `title`, `number`, `conten
 - Section headers grouped by number range (1–50, 51–100, etc.)
 - Hymn detail screen — renders title, each verse numbered, chorus clearly delineated, scroll to end
 - Smooth scroll-to-verse navigation anchors
-- **Missing:** `HymnRepository` concrete implementation, data seeder, list + detail screens, route wiring
+- **Status:** Complete — SQLite repository + seeder, browsable hymn list, and detail screen with numbered verses, chorus, and deep-link route. Grouped section headers, pull-to-refresh, and scroll-to-verse anchors from the original brief are not implemented.
 
 #### 4.2 — Search (P0)
 
@@ -62,7 +63,7 @@ SQLite table `hymns` exists in config with indexes on `title`, `number`, `conten
 - Empty state with helpful prompt
 - Highlight matching text in results
 - Keyboard dismiss on scroll
-- **Missing:** FTS5 virtual table in schema, search screen component, query hook
+- **Status:** Complete — in-list search bar using React `useDeferredValue` prioritization instead of a 300ms Effect debounce; exact number routing, FTS5 title/content search with BM25 title boost, LIKE fallback for non-ASCII input, match highlighting, empty/loading/error states, and keyboard dismiss on drag.
 
 #### 4.3 — Favorites / Bookmarks (P1)
 
@@ -72,7 +73,7 @@ SQLite table `hymns` exists in config with indexes on `title`, `number`, `conten
 - Favorites tab or drawer section showing saved hymns
 - Persisted in a `favorites` SQLite table (`hymn_id`, `created_at`)
 - Badge count on Favorites nav item
-- **Missing:** `favorites` table, FavoriteRepository, favorites screen
+- **Status:** Complete — `favorites` table, detail-header toggle, Favorites drawer screen, reactive drawer badge count.
 
 #### 4.4 — Recently Viewed History (P1)
 
@@ -82,7 +83,7 @@ SQLite table `hymns` exists in config with indexes on `title`, `number`, `conten
 - History section in Drawer or a History tab
 - "Continue reading" card on Home screen (last opened hymn)
 - Persisted in `history` SQLite table with timestamp
-- **Missing:** `history` table, write-on-view side effect, history screen
+- **Status:** Complete — `history` table with repeat-view UPSERT, auto-record on detail open, History drawer screen, and Continue Reading card on Home.
 
 #### 4.5 — Font Size & Display Settings (P1)
 
@@ -93,7 +94,7 @@ SQLite table `hymns` exists in config with indexes on `title`, `number`, `conten
 - Line spacing toggle: compact / comfortable
 - Settings persisted via `expo-secure-store` (or AsyncStorage)
 - Settings screen accessible from Drawer
-- **Missing:** settings screen, text scale context, storage persistence
+- **Status:** Complete — Settings drawer screen with font size, font family, and line spacing controls, live preview, and persistence via `expo-secure-store`.
 
 #### 4.6 — Offline-First (P0 — architectural)
 
@@ -102,7 +103,7 @@ SQLite table `hymns` exists in config with indexes on `title`, `number`, `conten
 - Hymn data bundled as JSON asset (`assets/data/hymns.json`) seeded on first launch
 - `initializeApp` Effect.TS program runs on boot, seeds DB if empty
 - Network-independent — no remote fetch needed
-- **Missing:** hymn dataset file, seed script, boot initialization hook
+- **Status:** Complete — bundled `hymns.json`, boot migrations + seed, and fully offline operation.
 
 #### 4.7 — Share Hymn (P2)
 
@@ -111,7 +112,7 @@ SQLite table `hymns` exists in config with indexes on `title`, `number`, `conten
 - Share sheet via `expo-sharing` or React Native Share API
 - Formats: plain text (title + verses) and deep link (`chapel-hymnbook://hymn/42`)
 - Deep link scheme already configured in `app.json` (`scheme: "chapel-hymnbook"`)
-- **Missing:** share action in detail screen, deep link handler route
+- **Status:** Complete — native Share sheet with text + deep link (iOS passes the link via `url`; Android includes it in `message`) and the `/hymn/[number]` deep-link route.
 
 #### 4.8 — Home Screen Dashboard (P1)
 
@@ -121,53 +122,56 @@ SQLite table `hymns` exists in config with indexes on `title`, `number`, `conten
 - Quick-access: last viewed hymn
 - Quick-access: top 3 favorites
 - Search entry point
-- **Missing:** entire Home screen UI, hymn-of-day algorithm
+- **Status:** Complete — Home dashboard with UTC-deterministic Hymn of the Day, Continue Reading card, Search entry point, and quick actions.
 
 #### 4.9 — Print / Export (P3)
 
 - Export hymn as formatted PDF via `expo-print`
 - Useful for printing service sheets
+- **Status:** In progress — tracked in #27 (landing in the stacked print/PDF export PR).
 
 ---
 
 ### 5. Navigation Redesign
 
-Current structure is placeholder. Proposed structure:
+Implemented structure:
 
 ```
 (drawer)
-├── Home          → dashboard: hymn of day, recents, favorites
+├── Home          → dashboard: Hymn of the Day, Continue Reading, quick actions
 ├── (tabs)
-│   ├── Hymns     → full browsable list (replaces "Tab One")
-│   └── Search    → search screen (replaces "TabTwo")
+│   └── Hymns     → full list with in-list search bar
 ├── Favorites     → saved hymns
 ├── History       → recently viewed
-└── Settings      → font size, theme, about
+└── Settings      → font size, font family, line spacing
 
-(modal / stack)
-└── hymn/[id]     → hymn detail viewer
+(stack / modal)
+├── hymn/[number] → hymn detail viewer
+└── modal         → About (version, library language/count info)
 ```
 
 ---
 
-### 6. Architecture Gaps to Fill
+### 6. Architecture Gaps (resolved)
 
-| Gap                   | File(s)                                       | Action                                 |
-| --------------------- | --------------------------------------------- | -------------------------------------- |
-| No QueryProvider      | `app/_layout.tsx`                             | Wrap with `QueryClientProvider`        |
-| HymnRepository stub   | `src/data/repositories/hymn-repository.ts`    | Implement with `expo-sqlite`           |
-| HymnPrograms stub     | `src/effects/hymn-programs.ts`                | Implement Effect.TS runtime            |
-| No hymn data          | —                                             | Add `assets/data/hymns.json` seed file |
-| FTS5 missing          | `src/data/database/config.ts`                 | Add `hymns_fts` virtual table          |
-| Feature modules empty | `src/features/hymns/`, `src/features/search/` | Build components                       |
-| No favorites table    | `src/data/database/config.ts`                 | Add schema                             |
-| No history table      | `src/data/database/config.ts`                 | Add schema                             |
+All gaps from the original Phase 1 plan are resolved:
+
+| Gap                   | File(s)                                        | Resolution                                      |
+| --------------------- | ---------------------------------------------- | ----------------------------------------------- |
+| No QueryProvider      | `app/_layout.tsx`                              | Replaced by Drizzle `useLiveQuery` subscriptions; no TanStack Query dependency needed |
+| HymnRepository stub   | `src/data/repositories/hymn-repository-sqlite.ts` | Implemented with expo-sqlite + Drizzle, including FTS5 search and LIKE fallback |
+| HymnPrograms stub     | `src/effects/index.ts`                         | One-shot `initializeDatabaseEffect` in the repository layer; reactive reads moved to live queries |
+| No hymn data          | `assets/data/hymns.json`                       | 642 hymns parsed from `hymn.docx`, seeded on first launch |
+| FTS5 missing          | `src/data/database/schema.ts`, `drizzle/0001_search_fts.sql` | `hymns_fts` virtual table + sync triggers provisioned |
+| Feature modules empty | `app/(drawer)`, `src/components`, `src/utils`  | Screens and shared helpers implemented directly (feature barrels remain placeholders) |
+| No favorites table    | `src/data/database/schema.ts`, `drizzle/0002_personalization.sql` | `favorites` table implemented                  |
+| No history table      | `src/data/database/schema.ts`, `drizzle/0002_personalization.sql` | `history` table implemented with per-hymn UPSERT |
 
 ---
 
 ### 7. Roadmap
 
-#### Phase 1 — Foundation (Week 1–2)
+#### Phase 1 — Foundation (Week 1–2) — ✅ Complete
 
 _Goal: data flows end-to-end, first real screen works_
 
@@ -178,7 +182,7 @@ _Goal: data flows end-to-end, first real screen works_
 5. **Hymn list screen** — replace Tab One placeholder with real list using TanStack Query
 6. **Hymn detail screen** — route `hymn/[id]`, render verses + chorus
 
-#### Phase 2 — Search & Discovery (Week 3)
+#### Phase 2 — Search & Discovery (Week 3) — ✅ Complete
 
 _Goal: find any hymn in under 3 taps_
 
@@ -187,7 +191,7 @@ _Goal: find any hymn in under 3 taps_
 9. **Deep links** — handle `chapel-hymnbook://hymn/:id`
 10. **Home dashboard** — hymn of day, last viewed, quick-access favorites card
 
-#### Phase 3 — Personalization (Week 4)
+#### Phase 3 — Personalization (Week 4) — ✅ Complete
 
 _Goal: users curate their experience_
 
@@ -195,7 +199,7 @@ _Goal: users curate their experience_
 12. **History** — add `history` table, auto-record on view, history screen
 13. **Settings screen** — font size, font family, line spacing; persist with SecureStore
 
-#### Phase 4 — Polish & Share (Week 5)
+#### Phase 4 — Polish & Share (Week 5) — ✅ Complete
 
 _Goal: production-ready_
 
@@ -207,11 +211,13 @@ _Goal: production-ready_
 
 #### Phase 5 — Extended (Backlog)
 
-- Print/PDF export
-- Sermon notes attached to hymns
-- Playlist / service order builder
-- Multiple hymnal collections
-- Web companion app (README mentions `apps/web` — not yet created)
+Tracked as GitHub issues:
+
+- Print/PDF export — in progress (#27)
+- Sermon notes attached to hymns — #28
+- Playlist / service order builder — #26
+- Multiple hymnal collections — #25
+- Web companion app — #24
 
 ---
 
@@ -227,10 +233,10 @@ _Goal: production-ready_
 
 ---
 
-### 9. Open Questions
+### 9. Decisions (formerly Open Questions)
 
-1. **Hymn dataset** — which hymnal(s)? (SDA, Baptist, Methodist hymnals all have public-domain editions). This blocks Phase 1.
-2. **Web app** — README references `apps/web` but it doesn't exist. In scope?
-3. **Multi-language** — hymns in multiple languages? Affects schema (language column, locale routing).
-4. **Sync** — purely local forever, or eventual cloud sync for favorites/history across devices?
-5. **Auth** — `bts.jsonc` shows `auth: none`. If sync added later, auth needed.
+1. **Hymn dataset** — v1 ships the bundled collection parsed from `hymn.docx` (642 hymns across 48 languages; 492 with a chorus). Additional or imported collections are deferred to #25.
+2. **Web app** — not in v1 scope. The README no longer references a nonexistent `apps/web`; a web companion is tracked separately in #24.
+3. **Multi-language** — the schema already has a nullable `language` column, and the detail/share/About surfaces display it. There is no UI locale switching/translation layer in v1.
+4. **Sync** — local-only for v1: favorites and history stay in on-device SQLite. Cloud sync is deferred until explicitly scoped.
+5. **Auth** — none for v1 (`auth: none` in `bts.jsonc`). Accounts/auth will only be considered if cloud sync is added.
