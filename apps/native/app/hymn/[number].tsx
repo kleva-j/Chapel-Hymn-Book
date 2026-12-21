@@ -1,6 +1,7 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   Pressable,
   Platform,
@@ -19,6 +20,11 @@ import { useHymnByNumber } from "../../src/utils/use-hymns";
 import { useIsFavorite } from "../../src/utils/use-personalization";
 import { personalizationRepository } from "../../src/data/repositories/personalization-repository";
 import { shareHymn } from "../../src/utils/share-hymn";
+import {
+  printHymnSheet,
+  shareHymnPdf,
+  type HymnExportResult,
+} from "../../src/utils/hymn-export";
 import { useTypography } from "../../contexts/settings-context";
 import { ErrorBoundary } from "../../src/components";
 
@@ -43,6 +49,7 @@ function HymnDetailInner({ number }: { number: number }) {
   const typography = useTypography();
   const insets = useSafeAreaInsets();
   const foreground = useThemeColor("foreground");
+  const [isExporting, setIsExporting] = useState(false);
 
   const handleToggleFavorite = useCallback(async () => {
     if (!hymn) return;
@@ -57,6 +64,40 @@ function HymnDetailInner({ number }: { number: number }) {
     if (Platform.OS === "ios") Haptics.selectionAsync();
     void shareHymn(hymn);
   }, [hymn]);
+
+  const handleSharePdf = useCallback(async () => {
+    if (!hymn || isExporting) return;
+    if (Platform.OS === "ios") void Haptics.selectionAsync();
+    setIsExporting(true);
+    try {
+      const result = await shareHymnPdf(hymn);
+      notifyExportResult(result, "export");
+    } finally {
+      setIsExporting(false);
+    }
+  }, [hymn, isExporting]);
+
+  const handlePrint = useCallback(async () => {
+    if (!hymn || isExporting) return;
+    if (Platform.OS === "ios") void Haptics.selectionAsync();
+    setIsExporting(true);
+    try {
+      const result = await printHymnSheet(hymn);
+      notifyExportResult(result, "print");
+    } finally {
+      setIsExporting(false);
+    }
+  }, [hymn, isExporting]);
+
+  const handleExportMenu = useCallback(() => {
+    if (!hymn || isExporting) return;
+    if (Platform.OS === "ios") void Haptics.selectionAsync();
+    Alert.alert("Hymn sheet", "Print this hymn or save it as a PDF.", [
+      { text: "Share / Save PDF", onPress: () => void handleSharePdf() },
+      { text: "Print", onPress: () => void handlePrint() },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  }, [hymn, isExporting, handleSharePdf, handlePrint]);
 
   // Record the view once per mount for a valid hymn. onConflictDoUpdate on
   // the history table's PK bumps viewedAt on repeat views instead of growing
@@ -114,6 +155,8 @@ function HymnDetailInner({ number }: { number: number }) {
         title={`Hymn ${hymn.number}`}
         isFavorite={isFavorite}
         onToggleFavorite={handleToggleFavorite}
+        onPrint={handleExportMenu}
+        isExporting={isExporting}
         onShare={handleShare}
       />
       <ScrollView
@@ -204,6 +247,24 @@ function HymnDetailInner({ number }: { number: number }) {
   );
 }
 
+function notifyExportResult(
+  result: HymnExportResult,
+  action: "print" | "export",
+): void {
+  if (result.ok || result.reason === "cancelled") return;
+  if (result.reason === "unavailable") {
+    Alert.alert(
+      "Not available",
+      result.message ?? "This action is not available on this device.",
+    );
+    return;
+  }
+  Alert.alert(
+    action === "print" ? "Couldn't print hymn" : "Couldn't export hymn",
+    result.message ?? "Please try again.",
+  );
+}
+
 type HymnHeaderProps = {
   onBack: () => void;
   foreground: string;
@@ -215,6 +276,8 @@ type HymnHeaderProps = {
    */
   isFavorite?: boolean | undefined;
   onToggleFavorite?: () => void;
+  onPrint?: () => void;
+  isExporting?: boolean;
   onShare?: () => void;
 };
 
@@ -224,6 +287,8 @@ function Header({
   title,
   isFavorite,
   onToggleFavorite,
+  onPrint,
+  isExporting = false,
   onShare,
 }: HymnHeaderProps) {
   const favoriteKnown = typeof isFavorite === "boolean";
@@ -244,6 +309,26 @@ function Header({
       >
         {title}
       </Text>
+      {onPrint ? (
+        <Pressable
+          onPress={onPrint}
+          disabled={isExporting}
+          accessibilityRole="button"
+          accessibilityLabel="Print or export hymn as PDF"
+          accessibilityHint="Opens options to print or save the hymn as a PDF"
+          accessibilityState={{ disabled: isExporting, busy: isExporting }}
+          hitSlop={12}
+          className={`w-11 h-11 items-center justify-center ${
+            isExporting ? "opacity-40" : "active:opacity-60"
+          }`}
+        >
+          {isExporting ? (
+            <ActivityIndicator size="small" color={foreground} />
+          ) : (
+            <Ionicons name="print-outline" size={22} color={foreground} />
+          )}
+        </Pressable>
+      ) : null}
       {onShare ? (
         <Pressable
           onPress={onShare}
