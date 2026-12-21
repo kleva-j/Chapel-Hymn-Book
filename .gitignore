@@ -51,3 +51,8 @@ temp
 
 # Kiro
 .kiro/
+
+# Expo generated native projects (Continuous Native Generation)
+.expo/
+android/
+ios/
