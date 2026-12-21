@@ -1,14 +1,29 @@
 {
   "expo": {
     "scheme": "chapel-hymnbook",
+    "name": "Chapel Hymnbook",
+    "slug": "chapel-hymnbook",
+    "version": "1.0.0",
     "userInterfaceStyle": "automatic",
     "orientation": "default",
-    "web": {
-      "bundler": "metro"
+    "icon": "./assets/images/icon.png",
+    "ios": {
+      "bundleIdentifier": "com.chapelhymnbook.app",
+      "supportsTablet": true
     },
-    "name": "chapel-hymnbook",
-    "slug": "chapel-hymnbook",
-    "plugins": ["expo-font"],
+    "android": {
+      "package": "com.chapelhymnbook.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundColor": "#ffffff",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": ["expo-font", "expo-dev-client"],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

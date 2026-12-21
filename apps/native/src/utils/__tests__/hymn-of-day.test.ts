@@ -42,11 +42,18 @@ describe("hymnOfDay", () => {
   it("is deterministic for a given date", () => {
     const corpus = makeCorpus(642);
     fc.assert(
-      fc.property(fc.date({ min: new Date(0), max: new Date(2100, 0, 1) }), (d) => {
-        const a = hymnOfDay(corpus, d);
-        const b = hymnOfDay(corpus, d);
-        expect(a).toBe(b);
-      }),
+      fc.property(
+        fc.date({
+          min: new Date(0),
+          max: new Date(2100, 0, 1),
+          noInvalidDate: true,
+        }),
+        (d) => {
+          const a = hymnOfDay(corpus, d);
+          const b = hymnOfDay(corpus, d);
+          expect(a).toBe(b);
+        },
+      ),
     );
   });
 

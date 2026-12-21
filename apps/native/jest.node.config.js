@@ -1,8 +1,8 @@
 /**
- * Plain-node jest config for property tests on pure helpers that do not
- * import from `react-native` / `expo-*`. Sidesteps the `jest-expo` +
- * pnpm-flat-node_modules transformIgnorePatterns interaction which fails
- * to transform `@react-native/js-polyfills` under `.pnpm/`.
+ * Fast plain-node jest config for tests on pure helpers that do not
+ * import from `react-native` / `expo-*`. The default `jest-expo` config
+ * runs these too, but this subset has no native setup and gives a quick
+ * feedback loop.
  *
  * Match only the `__tests__` folders whose files are safe to run in a
  * plain node context (no JSX, no native modules).
