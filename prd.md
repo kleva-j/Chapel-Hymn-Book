@@ -6,7 +6,7 @@
 
 **Platform:** iOS + Android (Expo managed workflow / Continuous Native Generation). Web is not currently built (see Decision 2).
 
-**Current state:** Phases 1–4 complete. The data layer, browsing/search, favorites/history, settings, sharing, accessibility, animations, error boundaries, and tests are implemented in `apps/native`. CI and EAS release configuration are in place. Phase 5 backlog is tracked in GitHub issues (see Roadmap).
+**Current state:** Phases 1–4 implemented, with a few original-brief items deferred (see 4.1 and 4.8). The data layer, browsing/search, favorites/history, settings, sharing, accessibility, animations, error boundaries, and tests are implemented in `apps/native`. CI and EAS release configuration are in place. Phase 5 backlog is tracked in GitHub issues (see Roadmap).
 
 ---
 
@@ -51,7 +51,7 @@ SQLite tables live in `src/data/database/schema.ts` with migrations in `apps/nat
 - Section headers grouped by number range (1–50, 51–100, etc.)
 - Hymn detail screen — renders title, each verse numbered, chorus clearly delineated, scroll to end
 - Smooth scroll-to-verse navigation anchors
-- **Status:** Complete — SQLite repository + seeder, browsable hymn list, and detail screen with numbered verses, chorus, and deep-link route. Grouped section headers, pull-to-refresh, and scroll-to-verse anchors from the original brief are not implemented.
+- **Status:** Partial — SQLite repository + seeder, browsable hymn list, and detail screen with numbered verses, chorus, and deep-link route. Grouped section headers, pull-to-refresh, and scroll-to-verse anchors from the original brief are not implemented.
 
 #### 4.2 — Search (P0)
 
@@ -122,7 +122,7 @@ SQLite tables live in `src/data/database/schema.ts` with migrations in `apps/nat
 - Quick-access: last viewed hymn
 - Quick-access: top 3 favorites
 - Search entry point
-- **Status:** Complete — Home dashboard with UTC-deterministic Hymn of the Day, Continue Reading card, Search entry point, and quick actions.
+- **Status:** Partial — Home dashboard with UTC-deterministic Hymn of the Day, Continue Reading card, Search entry point, and quick actions. Top-3 favorites quick-access from the original brief is not implemented.
 
 #### 4.9 — Print / Export (P3)
 

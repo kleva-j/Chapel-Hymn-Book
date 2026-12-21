@@ -5,6 +5,8 @@
  * where an FTS parse failure must not escape to the caller.
  */
 
+import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
+
 import type { HymnRow } from "../../database/schema";
 import { db } from "../../database/service";
 import { hymnRepository } from "../hymn-repository-sqlite";
@@ -18,6 +20,8 @@ const mockedDb = db as unknown as {
   all: jest.Mock;
   select: jest.Mock;
 };
+
+const sqliteDialect = new SQLiteSyncDialect();
 
 function makeRow(overrides: Partial<HymnRow> = {}): HymnRow {
   return {
@@ -70,6 +74,11 @@ describe("hymnRepository.searchHymns", () => {
     const results = await hymnRepository.searchHymns("47");
 
     expect(chain.where).toHaveBeenCalledTimes(1);
+    const predicate = chain.where.mock.calls[0]?.[0];
+    expect(sqliteDialect.sqlToQuery(predicate)).toMatchObject({
+      sql: '"hymns"."number" = ?',
+      params: [47],
+    });
     expect(mockedDb.all).not.toHaveBeenCalled();
     expect(results.map((h) => h.number)).toEqual([47]);
   });
